@@ -260,6 +260,35 @@ func TestReceiverReportRoundTrip(t *testing.T) {
 	}
 }
 
+func TestReceptionReportTotalLost24BitBoundary(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		value     uint32
+		wantError bool
+	}{
+		{"zero", 0, false},
+		{"maximum encodable", (1 << 24) - 1, false},
+		{"first overflowing value", 1 << 24, true},
+		{"previously silently truncated", (1 << 25) - 1, true},
+		{"old overflow threshold", 1 << 25, true},
+		{"max uint32", ^uint32(0), true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			report := ReceptionReport{SSRC: 1234, TotalLost: test.value}
+			data, err := report.Marshal()
+			if test.wantError {
+				assert.ErrorIs(t, err, errInvalidTotalLost)
+				assert.Nil(t, data)
+				return
+			}
+			assert.NoError(t, err)
+			var decoded ReceptionReport
+			assert.NoError(t, decoded.Unmarshal(data))
+			assert.Equal(t, report.TotalLost, decoded.TotalLost)
+		})
+	}
+}
+
 func TestReceiverReportUnmarshalMaxLength(t *testing.T) {
 	rawPacket := make([]byte, 4*(0xFFFF+1))
 	rawPacket[0] = 0x80 | countMax
