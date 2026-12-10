@@ -424,7 +424,9 @@ func (t TransportLayerCC) Marshal() ([]byte, error) {
 		return nil, errBadLength
 	}
 
-	header, err := t.Header.Marshal()
+	h := t.Header
+	h.Length = uint16(size/4 - 1) //nolint:gosec // bounded above
+	header, err := h.Marshal()
 	if err != nil {
 		return nil, err
 	}

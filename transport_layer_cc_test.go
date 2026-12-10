@@ -1277,3 +1277,25 @@ func TestTransportLayerCC_UnmarshalUnusedVector(t *testing.T) {
 		}
 	}
 }
+
+func TestTransportLayerCC_MarshalTrailingWord(t *testing.T) {
+	data := []byte{
+		0x8f, 205, 0, 6,
+		0, 0, 0, 1,
+		0, 0, 0, 2,
+		0, 0, 0, 1,
+		0, 0, 0, 0,
+		0x20, 0x01, 0x04, 0,
+		0, 0, 0, 0,
+	}
+	var packet TransportLayerCC
+	assert.NoError(t, packet.Unmarshal(data))
+
+	out, err := packet.Marshal()
+	assert.NoError(t, err)
+	assert.Equal(t, data[4:24], out[4:])
+	assert.Equal(t, uint16(5), binary.BigEndian.Uint16(out[2:]))
+
+	var decoded TransportLayerCC
+	assert.NoError(t, decoded.Unmarshal(out))
+}
