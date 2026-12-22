@@ -80,9 +80,11 @@ func (a *ApplicationDefined) Unmarshal(rawPacket []byte) error {
 	   +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
 	*/
 	header := Header{}
-	err := header.Unmarshal(rawPacket)
-	if err != nil {
+	if err := header.Unmarshal(rawPacket); err != nil {
 		return err
+	}
+	if header.Type != TypeApplicationDefined {
+		return errWrongType
 	}
 	if len(rawPacket) < 12 {
 		return errPacketTooShort
@@ -100,7 +102,7 @@ func (a *ApplicationDefined) Unmarshal(rawPacket []byte) error {
 	paddingSize := 0
 	if header.Padding {
 		paddingSize = int(rawPacket[len(rawPacket)-1])
-		if paddingSize > len(rawPacket)-12 {
+		if paddingSize == 0 || paddingSize > len(rawPacket)-12 {
 			return errWrongPadding
 		}
 	}
